@@ -1,6 +1,7 @@
+import { existsSync } from "node:fs";
+import * as fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import fse from "fs-extra";
 import type { AssetData } from "metro";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Config } from "../config";
@@ -12,16 +13,16 @@ describe("storage", () => {
 	let projectDir: string;
 
 	beforeEach(async () => {
-		tmpDir = await fse.mkdtemp(
+		tmpDir = await fs.mkdtemp(
 			path.join(os.tmpdir(), "react-native-svg-asset-plugin-storage-test-"),
 		);
 		cacheStorageDir = path.join(tmpDir, "cache-storage");
 		projectDir = path.join(tmpDir, "project");
-		await fse.ensureDir(projectDir);
+		await fs.mkdir(projectDir, { recursive: true });
 	});
 
 	afterEach(async () => {
-		await fse.remove(tmpDir);
+		await fs.rm(tmpDir, { recursive: true, force: true });
 	});
 
 	const createConfig = (overrides?: Partial<Config>): Config => ({
@@ -53,9 +54,11 @@ describe("storage", () => {
 			name: "icon",
 			type: "svg",
 			...overrides,
+			width: overrides?.width ?? 100,
+			height: overrides?.height ?? 100,
 		};
 
-		await fse.ensureDir(assetData.fileSystemLocation);
+		await fs.mkdir(assetData.fileSystemLocation, { recursive: true });
 
 		return assetData;
 	};
@@ -69,7 +72,7 @@ describe("storage", () => {
 				await getCacheStoragePath(config, assetData);
 
 				const expectedCacheDir = path.join(cacheStorageDir, "assets", "images");
-				const cacheExists = await fse.pathExists(expectedCacheDir);
+				const cacheExists = existsSync(expectedCacheDir);
 				expect(cacheExists).toBe(true);
 			});
 
@@ -79,7 +82,7 @@ describe("storage", () => {
 
 				const symlinkPath = await getCacheStoragePath(config, assetData);
 
-				const target = await fse.readlink(symlinkPath);
+				const target = await fs.readlink(symlinkPath);
 				const expectedCacheDir = path.join(cacheStorageDir, "assets", "images");
 				expect(target).toBe(expectedCacheDir);
 			});
@@ -109,15 +112,15 @@ describe("storage", () => {
 				const expectedCacheDir = path.join(cacheStorageDir, "assets", "images");
 
 				// Create symlink manually
-				await fse.ensureDir(expectedCacheDir);
-				await fse.symlink(expectedCacheDir, symlinkPath, "dir");
+				await fs.mkdir(expectedCacheDir, { recursive: true });
+				await fs.symlink(expectedCacheDir, symlinkPath, "dir");
 
 				const result = await getCacheStoragePath(config, assetData);
 
 				expect(result).toBe(symlinkPath);
 
 				// Verify symlink still points to correct location
-				const target = await fse.readlink(symlinkPath);
+				const target = await fs.readlink(symlinkPath);
 				expect(target).toBe(expectedCacheDir);
 			});
 
@@ -132,15 +135,15 @@ describe("storage", () => {
 				const expectedCacheDir = path.join(cacheStorageDir, "assets", "images");
 
 				// Create symlink pointing to wrong location
-				await fse.ensureDir(wrongTarget);
-				await fse.symlink(wrongTarget, symlinkPath, "dir");
+				await fs.mkdir(wrongTarget, { recursive: true });
+				await fs.symlink(wrongTarget, symlinkPath, "dir");
 
 				const result = await getCacheStoragePath(config, assetData);
 
 				expect(result).toBe(symlinkPath);
 
 				// Verify symlink now points to correct location
-				const target = await fse.readlink(symlinkPath);
+				const target = await fs.readlink(symlinkPath);
 				expect(target).toBe(expectedCacheDir);
 			});
 
@@ -154,7 +157,7 @@ describe("storage", () => {
 				expect(result1).toBe(result2);
 
 				// Verify symlink still valid
-				const stats = await fse.lstat(result1);
+				const stats = await fs.lstat(result1);
 				expect(stats.isSymbolicLink()).toBe(true);
 			});
 		});
@@ -170,32 +173,32 @@ describe("storage", () => {
 				const expectedCacheDir = path.join(cacheStorageDir, "assets", "images");
 
 				// Create old cache directory with files
-				await fse.ensureDir(oldCacheDir);
-				await fse.writeFile(path.join(oldCacheDir, "file1.png"), "content1");
-				await fse.writeFile(path.join(oldCacheDir, "file2.png"), "content2");
+				await fs.mkdir(oldCacheDir, { recursive: true });
+				await fs.writeFile(path.join(oldCacheDir, "file1.png"), "content1");
+				await fs.writeFile(path.join(oldCacheDir, "file2.png"), "content2");
 
 				const result = await getCacheStoragePath(config, assetData);
 
 				// Old directory should be replaced with symlink
-				const stats = await fse.lstat(result);
+				const stats = await fs.lstat(result);
 				expect(stats.isSymbolicLink()).toBe(true);
 
 				// Files should be moved to new location
-				const file1Exists = await fse.pathExists(
+				const file1Exists = existsSync(
 					path.join(expectedCacheDir, "file1.png"),
 				);
-				const file2Exists = await fse.pathExists(
+				const file2Exists = existsSync(
 					path.join(expectedCacheDir, "file2.png"),
 				);
 				expect(file1Exists).toBe(true);
 				expect(file2Exists).toBe(true);
 
 				// Verify file contents were preserved
-				const file1Content = await fse.readFile(
+				const file1Content = await fs.readFile(
 					path.join(expectedCacheDir, "file1.png"),
 					"utf-8",
 				);
-				const file2Content = await fse.readFile(
+				const file2Content = await fs.readFile(
 					path.join(expectedCacheDir, "file2.png"),
 					"utf-8",
 				);
@@ -213,15 +216,15 @@ describe("storage", () => {
 				const expectedCacheDir = path.join(cacheStorageDir, "assets", "images");
 
 				// Create empty old cache directory
-				await fse.ensureDir(oldCacheDir);
+				await fs.mkdir(oldCacheDir, { recursive: true });
 
 				const result = await getCacheStoragePath(config, assetData);
 
 				// Should be replaced with symlink
-				const stats = await fse.lstat(result);
+				const stats = await fs.lstat(result);
 				expect(stats.isSymbolicLink()).toBe(true);
 
-				const target = await fse.readlink(result);
+				const target = await fs.readlink(result);
 				expect(target).toBe(expectedCacheDir);
 			});
 
@@ -235,20 +238,20 @@ describe("storage", () => {
 				const expectedCacheDir = path.join(cacheStorageDir, "assets", "images");
 
 				// Create new cache location with existing file
-				await fse.ensureDir(expectedCacheDir);
-				await fse.writeFile(
+				await fs.mkdir(expectedCacheDir, { recursive: true });
+				await fs.writeFile(
 					path.join(expectedCacheDir, "file.png"),
 					"old-content",
 				);
 
 				// Create old cache directory with file
-				await fse.ensureDir(oldCacheDir);
-				await fse.writeFile(path.join(oldCacheDir, "file.png"), "new-content");
+				await fs.mkdir(oldCacheDir, { recursive: true });
+				await fs.writeFile(path.join(oldCacheDir, "file.png"), "new-content");
 
 				await getCacheStoragePath(config, assetData);
 
 				// File should be overwritten with new content
-				const fileContent = await fse.readFile(
+				const fileContent = await fs.readFile(
 					path.join(expectedCacheDir, "file.png"),
 					"utf-8",
 				);
@@ -264,15 +267,15 @@ describe("storage", () => {
 				const expectedCacheDir = path.join(cacheStorageDir, "assets", "images");
 
 				// Create a regular file at the cache location
-				await fse.writeFile(filePath, "some file content");
+				await fs.writeFile(filePath, "some file content");
 
 				const result = await getCacheStoragePath(config, assetData);
 
 				// File should be replaced with symlink
-				const stats = await fse.lstat(result);
+				const stats = await fs.lstat(result);
 				expect(stats.isSymbolicLink()).toBe(true);
 
-				const target = await fse.readlink(result);
+				const target = await fs.readlink(result);
 				expect(target).toBe(expectedCacheDir);
 			});
 		});
@@ -291,7 +294,7 @@ describe("storage", () => {
 				expect(result).toBe(expectedPath);
 
 				// Verify symlink exists
-				const stats = await fse.lstat(expectedPath);
+				const stats = await fs.lstat(expectedPath);
 				expect(stats.isSymbolicLink()).toBe(true);
 			});
 		});
@@ -300,8 +303,8 @@ describe("storage", () => {
 			it("creates separate cache directories for same fileSystemLocation with different project roots", async () => {
 				const projectDir1 = path.join(tmpDir, "project1");
 				const projectDir2 = path.join(tmpDir, "project2");
-				await fse.ensureDir(projectDir1);
-				await fse.ensureDir(projectDir2);
+				await fs.mkdir(projectDir1, { recursive: true });
+				await fs.mkdir(projectDir2, { recursive: true });
 
 				const cacheStorageDir1 = path.join(tmpDir, "cache-storage-1");
 				const cacheStorageDir2 = path.join(tmpDir, "cache-storage-2");
@@ -335,8 +338,8 @@ describe("storage", () => {
 
 				// The symlinks should point to different cache directories based on project root
 				// Since sharedAssetsDir is outside both project roots, relative path is computed differently
-				const target1 = await fse.readlink(result1);
-				const target2 = await fse.readlink(result2);
+				const target1 = await fs.readlink(result1);
+				const target2 = await fs.readlink(result2);
 
 				expect(target1).toBe(path.join(cacheStorageDir1, "assets", "images"));
 				expect(target2).toBe(path.join(cacheStorageDir2, "assets", "images"));
@@ -356,8 +359,8 @@ describe("storage", () => {
 				const result2 = await getCacheStoragePath(config, assetData2);
 
 				// Symlinks should point to different cache subdirectories
-				const target1 = await fse.readlink(result1);
-				const target2 = await fse.readlink(result2);
+				const target1 = await fs.readlink(result1);
+				const target2 = await fs.readlink(result2);
 
 				const expectedCacheDir1 = path.join(cacheStorageDir, "assets", "icons");
 				const expectedCacheDir2 = path.join(
@@ -371,8 +374,8 @@ describe("storage", () => {
 				expect(target1).not.toBe(target2);
 
 				// Verify both cache directories exist
-				const cache1Exists = await fse.pathExists(expectedCacheDir1);
-				const cache2Exists = await fse.pathExists(expectedCacheDir2);
+				const cache1Exists = existsSync(expectedCacheDir1);
+				const cache2Exists = existsSync(expectedCacheDir2);
 				expect(cache1Exists).toBe(true);
 				expect(cache2Exists).toBe(true);
 			});
@@ -402,10 +405,10 @@ describe("storage", () => {
 				}
 
 				// Symlink should exist and be valid
-				const stats = await fse.lstat(expectedPath);
+				const stats = await fs.lstat(expectedPath);
 				expect(stats.isSymbolicLink()).toBe(true);
 
-				const target = await fse.readlink(expectedPath);
+				const target = await fs.readlink(expectedPath);
 				const expectedCacheDir = path.join(cacheStorageDir, "assets", "images");
 				expect(target).toBe(expectedCacheDir);
 			});
@@ -420,10 +423,10 @@ describe("storage", () => {
 				const expectedCacheDir = path.join(cacheStorageDir, "assets", "images");
 
 				// Create old cache directory with files
-				await fse.ensureDir(oldCacheDir);
-				await fse.writeFile(path.join(oldCacheDir, "file1.png"), "content1");
-				await fse.writeFile(path.join(oldCacheDir, "file2.png"), "content2");
-				await fse.writeFile(path.join(oldCacheDir, "file3.png"), "content3");
+				await fs.mkdir(oldCacheDir, { recursive: true });
+				await fs.writeFile(path.join(oldCacheDir, "file1.png"), "content1");
+				await fs.writeFile(path.join(oldCacheDir, "file2.png"), "content2");
+				await fs.writeFile(path.join(oldCacheDir, "file3.png"), "content3");
 
 				// Make multiple concurrent calls during migration
 				const results = await Promise.all([
@@ -443,17 +446,17 @@ describe("storage", () => {
 				}
 
 				// Should be a symlink now
-				const stats = await fse.lstat(expectedPath);
+				const stats = await fs.lstat(expectedPath);
 				expect(stats.isSymbolicLink()).toBe(true);
 
 				// All files should have been migrated
-				const file1Exists = await fse.pathExists(
+				const file1Exists = existsSync(
 					path.join(expectedCacheDir, "file1.png"),
 				);
-				const file2Exists = await fse.pathExists(
+				const file2Exists = existsSync(
 					path.join(expectedCacheDir, "file2.png"),
 				);
-				const file3Exists = await fse.pathExists(
+				const file3Exists = existsSync(
 					path.join(expectedCacheDir, "file3.png"),
 				);
 				expect(file1Exists).toBe(true);
@@ -465,8 +468,8 @@ describe("storage", () => {
 				const config = createConfig();
 				const projectDir1 = path.join(tmpDir, "project1");
 				const projectDir2 = path.join(tmpDir, "project2");
-				await fse.ensureDir(projectDir1);
-				await fse.ensureDir(projectDir2);
+				await fs.mkdir(projectDir1, { recursive: true });
+				await fs.mkdir(projectDir2, { recursive: true });
 
 				const assetData1 = await createAssetData({
 					fileSystemLocation: projectDir1,
@@ -506,10 +509,10 @@ describe("storage", () => {
 				expect(results[5]).toBe(expectedPath2);
 
 				// Both symlinks should exist and be valid
-				const stats1 = await fse.lstat(expectedPath1);
+				const stats1 = await fs.lstat(expectedPath1);
 				expect(stats1.isSymbolicLink()).toBe(true);
 
-				const stats2 = await fse.lstat(expectedPath2);
+				const stats2 = await fs.lstat(expectedPath2);
 				expect(stats2.isSymbolicLink()).toBe(true);
 			});
 		});

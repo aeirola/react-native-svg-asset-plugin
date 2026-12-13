@@ -13,12 +13,15 @@ Use context7 MCP server for documentation lookup. Especially use /lovell/sharp f
 ## Core Architecture
 
 ### Entry Point (`src/index.ts`)
+
 Exports a single default function matching Metro's `AssetDataPlugin` type:
+
 ```typescript
-(assetData: AssetData) => AssetData | Promise<AssetData>
+(assetData: AssetData) => AssetData | Promise<AssetData>;
 ```
 
 ### Data Flow
+
 1. Metro calls plugin for each asset
 2. Check if SVG and not ignored → `shouldConvertFile()`
 3. Generate PNGs at configured scales → `convertSvg()`

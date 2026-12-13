@@ -17,16 +17,7 @@ module.exports = {
 	},
 	transformer: {
 		assetPlugins: [path.resolve(__dirname, "..", "lib")],
-		assetRegistryPath: path.resolve(
-			__dirname,
-			"..",
-			"node_modules",
-			"metro",
-			"src",
-			"integration_tests",
-			"basic_bundle",
-			"AssetRegistry",
-		),
+		assetRegistryPath: path.join(ROOT_PATH, "AssetRegistry.js"),
 		enableBabelRCLookup: false,
 		enableBabelRuntime: false,
 	},

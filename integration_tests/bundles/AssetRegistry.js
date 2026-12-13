@@ -1,0 +1,1 @@
+exports.registerAsset = (asset) => asset;

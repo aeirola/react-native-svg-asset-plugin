@@ -1,6 +1,6 @@
+import * as fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import fse from "fs-extra";
 import sharp from "sharp";
 import { it as baseIt, describe, expect } from "vitest";
 
@@ -11,12 +11,12 @@ describe("react-native-svg-asset-plugin", { timeout: 20 * 1000 }, () => {
 		imageDir: string;
 	}>({
 		imageDir: async ({}, use) => {
-			const tmpDir = await fse.mkdtemp(
+			const tmpDir = await fs.mkdtemp(
 				path.join(os.tmpdir(), "react-native-svg-asset-plugin-"),
 			);
 			const testfilePath = path.join(tmpDir, "red-200x100.svg");
 
-			await fse.writeFile(
+			await fs.writeFile(
 				testfilePath,
 				`<svg width="200" height="100" xmlns="http://www.w3.org/2000/svg">
           <rect width="100%" height="100%" fill="red" />
@@ -25,7 +25,7 @@ describe("react-native-svg-asset-plugin", { timeout: 20 * 1000 }, () => {
 
 			await use(tmpDir);
 
-			await fse.remove(tmpDir);
+			await fs.rm(tmpDir, { recursive: true, force: true });
 		},
 	});
 

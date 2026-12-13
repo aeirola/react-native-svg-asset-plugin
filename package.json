@@ -30,8 +30,7 @@
 		"url": "git+https://github.com/aeirola/react-native-svg-asset-plugin.git"
 	},
 	"dependencies": {
-		"fs-extra": ">=3.0.0",
-		"sharp": ">=0.26.0"
+		"sharp": ">=0.26.0 <0.36.0"
 	},
 	"peerDependencies": {
 		"expo": ">=41.0.0",
@@ -43,23 +42,22 @@
 		}
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.3.6",
-		"@tsconfig/node20": "^20.1.8",
-		"@tsconfig/strictest": "^2.0.8",
-		"@types/fs-extra": "^11.0.4",
-		"@types/node": "^20.19.25",
-		"concurrently": "^9.2.1",
-		"metro": "^0.83.3",
-		"typescript": "^5.9.3",
-		"vitest": "^4.0.9"
+		"@biomejs/biome": "2.6.9",
+		"@tsconfig/node22": "^22.0.8",
+		"@tsconfig/strictest": "^2.0.9",
+		"@types/node": "^22.20.7",
+		"concurrently": "^9.2.5",
+		"metro": "^0.84.6",
+		"typescript": "^7.0.2",
+		"vitest": "^4.1.12"
 	},
 	"engines": {
-		"node": ">=20"
+		"node": ">=22"
 	},
 	"devEngines": {
 		"runtime": {
 			"name": "node",
-			"version": ">=20"
+			"version": ">=22"
 		},
 		"packageManager": {
 			"name": "npm",

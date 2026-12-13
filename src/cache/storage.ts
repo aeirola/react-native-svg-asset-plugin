@@ -1,7 +1,8 @@
+import * as fs from "node:fs/promises";
 import path from "node:path";
-import fse from "fs-extra";
 import type { AssetData } from "metro";
 import type { Config } from "../config";
+import * as fsUtils from "../utils/fs";
 
 /**
  * Module-level Map to track ongoing symlink creation operations.
@@ -62,43 +63,40 @@ export async function getCacheStoragePath(
 		const cacheDir = path.join(config.cacheStorageDir, subdirectoryPath);
 
 		// Ensure the actual cache directory exists
-		await fse.ensureDir(cacheDir);
+		await fs.mkdir(cacheDir, { recursive: true });
 
 		// Ensure symlink points to the cache directory
-		const stats = await lstatIfExists(projectSymlink);
+		const stats = await fsUtils.lstatIfExists(projectSymlink);
 
 		if (!stats) {
 			// Symlink doesn't exist, create it
-			await fse.symlink(cacheDir, projectSymlink, "dir");
+			await fs.symlink(cacheDir, projectSymlink, "dir");
 		} else if (stats.isSymbolicLink()) {
-			const currentTarget = await fse.readlink(projectSymlink);
+			const currentTarget = await fs.readlink(projectSymlink);
 			if (currentTarget !== cacheDir) {
 				// Replace incorrect symlink with correct one
-				await fse.remove(projectSymlink);
-				await fse.symlink(cacheDir, projectSymlink, "dir");
+				await fs.rm(projectSymlink, { recursive: true, force: true });
+				await fs.symlink(cacheDir, projectSymlink, "dir");
 			}
 		} else if (stats.isDirectory()) {
 			// Migrate old cache directory to new location
-			for (const file of await fse.readdir(projectSymlink)) {
+			for (const file of await fs.readdir(projectSymlink)) {
 				try {
-					await fse.move(
+					await fsUtils.move(
 						path.join(projectSymlink, file),
 						path.join(cacheDir, file),
-						{
-							overwrite: true,
-						},
 					);
 				} catch {
 					// Ignore errors as missing files can be regenerated
 				}
 			}
 			// Remove old directory and create symlink
-			await fse.remove(projectSymlink);
-			await fse.symlink(cacheDir, projectSymlink, "dir");
+			await fs.rm(projectSymlink, { recursive: true, force: true });
+			await fs.symlink(cacheDir, projectSymlink, "dir");
 		} else {
 			// Remove file or other non-directory entry
-			await fse.remove(projectSymlink);
-			await fse.symlink(cacheDir, projectSymlink, "dir");
+			await fs.rm(projectSymlink, { recursive: true, force: true });
+			await fs.symlink(cacheDir, projectSymlink, "dir");
 		}
 
 		return projectSymlink;
@@ -108,18 +106,4 @@ export async function getCacheStoragePath(
 	symlinkOperations.set(projectSymlink, operation);
 
 	return operation;
-}
-
-/**
- * Returns lstat for a path, or null if the path doesn't exist.
- */
-async function lstatIfExists(filePath: string): Promise<fse.Stats | null> {
-	try {
-		return await fse.lstat(filePath);
-	} catch (error: unknown) {
-		if (error instanceof Error && "code" in error && error.code === "ENOENT") {
-			return null;
-		}
-		throw error;
-	}
 }

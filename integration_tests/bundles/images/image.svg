@@ -1,4 +1,5 @@
 <svg width="100" height="100" xmlns="http://www.w3.org/2000/svg">
+  <title>Red square on a black background</title>
   <rect width="100" height="100" />
   <rect x="25%" y="25%" width="50%" height="50%" fill="red" />
 </svg>

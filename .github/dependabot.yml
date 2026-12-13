@@ -1,0 +1,53 @@
+version: 2
+multi-ecosystem-groups:
+  development:
+    schedule:
+      interval: "monthly"
+    commit-message:
+      prefix: "build"
+
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    pull-request-branch-name:
+      word-separator: "-"
+      branch-name-case: "lowercase"
+    commit-message:
+      prefix: "fix"
+    patterns:
+      - "*"
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+      semver-minor-days: 14
+    allow:
+      - dependency-type: "production"
+    versioning-strategy: "widen"
+
+  - package-ecosystem: "npm"
+    directory: "/"
+    patterns:
+      - "*"
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+      semver-minor-days: 14
+    allow:
+      - dependency-type: "development"
+    ignore:
+      # Should always match minimum supported runtime version
+      - dependency-name: "@types/node"
+        update-types:
+          - "version-update:semver-minor"
+          - "version-update:semver-major"
+    multi-ecosystem-group: "development"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    patterns:
+      - "*"
+    cooldown:
+      default-days: 30
+    multi-ecosystem-group: "development"
