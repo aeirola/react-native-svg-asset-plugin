@@ -1,5 +1,5 @@
+import * as fs from "node:fs/promises";
 import path from "node:path";
-import fse from "fs-extra";
 import type { AssetData } from "metro";
 import type { Metadata, PngOptions } from "sharp";
 import * as cache from "./cache";
@@ -166,7 +166,7 @@ interface OutputImage {
 function createimageLoader(inputFilePath: string): InputImageLoader {
 	return funcUtils.memo(async () => {
 		const [fileBuffer, loadedSharp] = await Promise.all([
-			fse.readFile(inputFilePath),
+			fs.readFile(inputFilePath),
 			sharp.load(),
 		]);
 

@@ -1,6 +1,6 @@
+import * as fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import fse from "fs-extra";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import * as cache from "./index";
@@ -8,13 +8,13 @@ import * as cache from "./index";
 describe("cache", () => {
 	let tmpDir: string;
 	beforeEach(async () => {
-		tmpDir = await fse.mkdtemp(
+		tmpDir = await fs.mkdtemp(
 			path.join(os.tmpdir(), "react-native-svg-asset-plugin-"),
 		);
 	});
 
 	afterEach(async () => {
-		await fse.remove(tmpDir);
+		await fs.rm(tmpDir, { recursive: true, force: true });
 	});
 
 	const config = {
@@ -34,9 +34,9 @@ describe("cache", () => {
 		return await Promise.all(
 			Object.entries(files).map(async ([name, age]) => {
 				const filePath = path.join(tmpDir, name);
-				await fse.writeFile(filePath, "");
+				await fs.writeFile(filePath, "");
 				const timestamp = Date.now() / 1000 - age;
-				await fse.utimes(filePath, timestamp, timestamp);
+				await fs.utimes(filePath, timestamp, timestamp);
 				return filePath;
 			}),
 		);

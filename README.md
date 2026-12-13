@@ -9,26 +9,29 @@ Allows you to use SVG images directly in React Native and Expo, similarly to how
 ## Quick start
 
 1. Install
-    ```sh
-    npm install -D react-native-svg-asset-plugin
-    ```
+
+   ```sh
+   npm install -D react-native-svg-asset-plugin
+   ```
 
 2. Add metro config
+
    ```javascript
    // metro.config.js
    config.transformer.assetPlugins.push("react-native-svg-asset-plugin");
    ```
 
 3. Import images
-    ```jsx
-    // Logo.jsx
-    import { Image, View } from "react-native";
 
-    const Logo = () =>
-      <View>
-        <Image source={require('./icons/logo.svg')} />
-      </View>
-    ```
+   ```jsx
+   // Logo.jsx
+   import { Image, View } from "react-native";
+
+   const Logo = () =>
+     <View>
+       <Image source={require('./icons/logo.svg')} />
+     </View>
+   ```
 
 ## Comparison
 
@@ -36,18 +39,20 @@ Instead of rendering SVG images while running the app, like [react-native-svg](h
 
 This makes react-native-svg-asset-plugin useful for occasional smaller UI icons, as it doesn't require bundling a complete SVG rendering engine in the app. On the other hand react-native-svg and expo-image are more useful when you have a lot of larger images, or need to load SVG images dynamically at runtime.
 
-|                      |  react-native-svg       |  expo-image             |  react-native-svg-asset-plugin  |
-|----------------------|:-----------------------:|:-----------------------:|:-------------------------------:|
-| Rendering            |  Runtime                |  Runtime                |  Build time                     |
-| Runtime dependencies |  JS + Native            |  JS + Native            |  None                           |
-| Dependency size      |  Larger                 |  Larger                 |  None                           |
-| Image size           |  Smaller                |  Smaller                |  Larger                         |
-| Works with `<Image>` |  No                     |  Partially              |  Yes                            |
-| Remote assets        |  Yes                    |  Yes                    |  No                             |
-| Modifiable           |  Yes                    |  No                     |  No                             |
-| Suitable for         |  Many / external images |  Expo SDK projects      | UI icons                        |
+|                      |    react-native-svg    |    expo-image     | react-native-svg-asset-plugin |
+| -------------------- | :--------------------: | :---------------: | :---------------------------: |
+| Rendering            |        Runtime         |      Runtime      |          Build time           |
+| Runtime dependencies |      JS + Native       |    JS + Native    |             None              |
+| Dependency size      |         Larger         |      Larger       |             None              |
+| Image size           |        Smaller         |      Smaller      |            Larger             |
+| Works with `<Image>` |           No           |     Partially     |              Yes              |
+| Remote assets        |          Yes           |        Yes        |              No               |
+| Modifiable           |          Yes           |        No         |              No               |
+| Suitable for         | Many / external images | Expo SDK projects |           UI icons            |
 
 ## Installation
+
+Requires Node.js 22 or later.
 
 ### npm
 
@@ -90,7 +95,7 @@ Add `'react-native-svg-asset-plugin'` to the list of `assetPlugins` in your `met
 For example;
 
 ```javascript
-const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
+const { getDefaultConfig, mergeConfig } = require("@react-native/metro-config");
 
 /**
  * Metro configuration
@@ -99,9 +104,9 @@ const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
  * @type {import('@react-native/metro-config').MetroConfig}
  */
 const config = {
-  transformer: {
-    assetPlugins: ['react-native-svg-asset-plugin'],
-  },
+	transformer: {
+		assetPlugins: ["react-native-svg-asset-plugin"],
+	},
 };
 
 module.exports = mergeConfig(getDefaultConfig(__dirname), config);
@@ -118,10 +123,11 @@ Require your SVG files directly into React Native [Image](https://reactnative.de
 ```jsx
 import { Image, View } from "react-native";
 
-const Logo = () =>
-  <View>
-    <Image source={require('./icons/logo.svg')} />
-  </View>
+const Logo = () => (
+	<View>
+		<Image source={require("./icons/logo.svg")} />
+	</View>
+);
 ```
 
 While most valid SVG files are supported, for best results include `width` and `height` properties for the `<svg>` element to ensure that the PNG images are reasonably sized. Additionally, you'll want to avoid `<text>` elements that might produce different results based on what fonts are installed. For complete information about supported SVG features, see the [`librsvg` documentation](https://gnome.pages.gitlab.gnome.org/librsvg/devel-docs/features.html).
@@ -137,7 +143,6 @@ Scaled PNGs will be generated under the `.png-cache` symlink alongside the SVG f
   - logo.svg
 ```
 
-
 ## Configuration
 
 You can configure the plugin behaviour through the optional `svgAssetPlugin` field in your `metro.config.js` file under the `transformer` section.
@@ -146,32 +151,31 @@ For example;
 
 ```javascript
 module.exports = {
-  transformer: {
-    // ...
-    assetPlugins: ['react-native-svg-asset-plugin'],
-    svgAssetPlugin: {
-      pngCacheDir: '.png-cache',
-      scales: [1, 2, 3],
-      output: {
-        compressionLevel: 9,
-      },
-    },
-  },
+	transformer: {
+		// ...
+		assetPlugins: ["react-native-svg-asset-plugin"],
+		svgAssetPlugin: {
+			pngCacheDir: ".png-cache",
+			scales: [1, 2, 3],
+			output: {
+				compressionLevel: 9,
+			},
+		},
+	},
 };
 ```
 
 Where the possible configuration values are:
 
-| Field              | Type     | Default        | Description                       |
-|--------------------|----------|----------------|-----------------------------------|
-| `cacheDir`         | string   | `'.png-cache'` | Name of symlink that will point to `cacheStorageDir`. |
-| `cacheStorageDir`  | string   | OS temp        | Absolute path where generated PNGs are stored. Defaults to OS temp directory. |
-| `scales`           | number[] | `[1, 2, 3]`    | PNG image scales to generate for different screen densities. |
-| `output`           | object   | `{}`           | Sharp PNG output [options](http://sharp.pixelplumbing.com/en/v0.22.1/api-output/#png). |
-| `ignoreRegex`      | RegExp   | `null`         | Regex that will be matched against the source file's full path, if there's a match the file will be ignored. |
+| Field             | Type     | Default        | Description                                                                                                  |
+| ----------------- | -------- | -------------- | ------------------------------------------------------------------------------------------------------------ |
+| `cacheDir`        | string   | `'.png-cache'` | Name of symlink that will point to `cacheStorageDir`.                                                        |
+| `cacheStorageDir` | string   | OS temp        | Absolute path where generated PNGs are stored. Defaults to OS temp directory.                                |
+| `scales`          | number[] | `[1, 2, 3]`    | PNG image scales to generate for different screen densities.                                                 |
+| `output`          | object   | `{}`           | Sharp PNG output [options](http://sharp.pixelplumbing.com/en/v0.22.1/api-output/#png).                       |
+| `ignoreRegex`     | RegExp   | `null`         | Regex that will be matched against the source file's full path, if there's a match the file will be ignored. |
 
 You will need to reset the bundler cache with `react-native start --reset-cache` for configuration changes to take effect for already generated images.
-
 
 ## Troubleshooting
 
