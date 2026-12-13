@@ -1,7 +1,7 @@
 import * as fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, it as baseIt, describe, expect, vi } from "vitest";
+import { it as baseIt, describe, expect, vi } from "vitest";
 import * as fsUtils from "./fs";
 
 vi.mock("node:fs/promises", async (importOriginal) => {
@@ -67,10 +67,6 @@ describe("fsUtils", () => {
 	});
 
 	describe("move", () => {
-		afterEach(() => {
-			vi.clearAllMocks();
-		});
-
 		it("reports a missing source", async ({ nonexistingFilePath }) => {
 			const destination = `${nonexistingFilePath}-dest`;
 			await fs.writeFile(destination, "existing");
