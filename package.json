@@ -42,14 +42,14 @@
 		}
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.6.9",
+		"@biomejs/biome": "2.6.10",
 		"@tsconfig/node22": "^22.0.8",
 		"@tsconfig/strictest": "^2.0.9",
 		"@types/node": "^22.20.7",
-		"concurrently": "^9.2.5",
-		"metro": "^0.84.6",
+		"concurrently": "^10.0.7",
+		"metro": "^0.88.1",
 		"typescript": "^7.0.2",
-		"vitest": "^4.1.12"
+		"vitest": "^5.1.0"
 	},
 	"engines": {
 		"node": ">=22"
@@ -57,7 +57,7 @@
 	"devEngines": {
 		"runtime": {
 			"name": "node",
-			"version": ">=22"
+			"version": ">=22.12.0"
 		},
 		"packageManager": {
 			"name": "npm",
