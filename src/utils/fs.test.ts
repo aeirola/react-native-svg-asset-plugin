@@ -71,19 +71,67 @@ describe("fsUtils", () => {
 			vi.clearAllMocks();
 		});
 
-		it("rejects moving a file onto itself without deleting it", async ({
-			testfilePath,
-		}) => {
-			await expect(fsUtils.move(testfilePath, testfilePath)).rejects.toThrow();
-			expect(await fs.readFile(testfilePath, "utf8")).toBe(
+		it("reports a missing source", async ({ nonexistingFilePath }) => {
+			const destination = `${nonexistingFilePath}-dest`;
+			await fs.writeFile(destination, "existing");
+			await expect(
+				fsUtils.move(nonexistingFilePath, destination),
+			).rejects.toMatchObject({ code: "ENOENT" });
+			expect(await fs.readFile(destination, "utf8")).toBe("existing");
+		});
+
+		it("retries after a destination collision", async ({ testfilePath }) => {
+			const destination = `${testfilePath}-dest`;
+			await fs.writeFile(destination, "existing");
+			const rename = vi
+				.mocked(fs.rename)
+				.mockRejectedValueOnce(
+					Object.assign(new Error("destination exists"), { code: "EEXIST" }),
+				);
+
+			await fsUtils.move(testfilePath, destination);
+
+			expect(rename).toHaveBeenCalledTimes(2);
+			expect(await fs.readFile(destination, "utf8")).toBe(
 				"Empty file for testing fs functions",
 			);
 		});
 
-		it("reports a missing source", async ({ nonexistingFilePath }) => {
-			await expect(
-				fsUtils.move(nonexistingFilePath, `${nonexistingFilePath}-dest`),
-			).rejects.toMatchObject({ code: "ENOENT" });
+		it("retries directory errors without checking entry types", async ({
+			testfilePath,
+		}) => {
+			const destination = `${testfilePath}-dest`;
+			await fs.writeFile(destination, "existing");
+			vi.mocked(fs.rename).mockRejectedValueOnce(
+				Object.assign(new Error("not a directory"), { code: "ENOTDIR" }),
+			);
+
+			await fsUtils.move(testfilePath, destination);
+
+			expect(await fs.readFile(destination, "utf8")).toBe(
+				"Empty file for testing fs functions",
+			);
+		});
+
+		it("copies across filesystems if the retry reports EXDEV", async ({
+			testfilePath,
+		}) => {
+			const destination = `${testfilePath}-dest`;
+			await fs.writeFile(destination, "existing");
+			vi.mocked(fs.rename)
+				.mockRejectedValueOnce(
+					Object.assign(new Error("destination exists"), { code: "EEXIST" }),
+				)
+				.mockRejectedValueOnce(
+					Object.assign(new Error("cross-device"), { code: "EXDEV" }),
+				);
+
+			await fsUtils.move(testfilePath, destination);
+
+			expect(await fs.readFile(destination, "utf8")).toBe(
+				"Empty file for testing fs functions",
+			);
+			expect(await fsUtils.lstatIfExists(testfilePath)).toBeNull();
 		});
 
 		it("copies directories across filesystems and preserves timestamps", async ({
@@ -119,37 +167,40 @@ describe("fsUtils", () => {
 			);
 		});
 
-		it("rejects overwriting a directory with a file", async ({
-			testfilePath,
-		}) => {
+		it("replaces a directory with a file", async ({ testfilePath }) => {
 			const destinationDir = path.join(
 				path.dirname(testfilePath),
 				"destination",
 			);
 			await fs.mkdir(destinationDir);
 			await fs.writeFile(path.join(destinationDir, "keep"), "existing");
+			vi.mocked(fs.rename).mockRejectedValueOnce(
+				Object.assign(new Error("destination is a directory"), {
+					code: "EISDIR",
+				}),
+			);
 
-			await expect(
-				fsUtils.move(testfilePath, destinationDir),
-			).rejects.toThrow();
-
-			expect(await fs.readFile(path.join(destinationDir, "keep"), "utf8")).toBe(
-				"existing",
+			await fsUtils.move(testfilePath, destinationDir);
+			expect(await fs.readFile(destinationDir, "utf8")).toBe(
+				"Empty file for testing fs functions",
 			);
 		});
 
-		it("propagates rename errors other than EXDEV", async ({
+		it("preserves the destination on unrelated rename errors", async ({
 			testfilePath,
 		}) => {
+			const destination = `${testfilePath}-dest`;
+			await fs.writeFile(destination, "existing");
 			vi.mocked(fs.rename).mockRejectedValueOnce(
 				Object.assign(new Error("permission denied"), { code: "EACCES" }),
 			);
 
 			await expect(
-				fsUtils.move(testfilePath, `${testfilePath}-dest`),
+				fsUtils.move(testfilePath, destination),
 			).rejects.toMatchObject({
 				code: "EACCES",
 			});
+			expect(await fs.readFile(destination, "utf8")).toBe("existing");
 			expect(await fs.readFile(testfilePath, "utf8")).toBe(
 				"Empty file for testing fs functions",
 			);

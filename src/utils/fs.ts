@@ -1,6 +1,5 @@
 import type { Stats } from "node:fs";
 import * as fs from "node:fs/promises";
-import path from "node:path";
 
 export async function lstatIfExists(filePath: string): Promise<Stats | null> {
 	try {
@@ -14,50 +13,51 @@ export async function lstatIfExists(filePath: string): Promise<Stats | null> {
 }
 
 /**
- * Moves a file or directory, replacing an existing entry of the same type.
- * The destination's parent directory must already exist.
+ * Moves a file or directory, replacing any existing destination.
+ * The destination's parent directory must already exist. Source and destination
+ * must not refer to the same entry or be ancestors of one another, including
+ * through symlinks. These requirements are not checked.
+ * If replacement requires removing the destination, a subsequent failure can
+ * leave it missing.
  */
 export async function move(source: string, destination: string): Promise<void> {
-	const sourceStats = await fs.lstat(source);
-	const destinationStats = await lstatIfExists(destination);
-	if (
-		destinationStats &&
-		((sourceStats.dev === destinationStats.dev &&
-			sourceStats.ino === destinationStats.ino) ||
-			sourceStats.isDirectory() !== destinationStats.isDirectory())
-	) {
-		throw new Error("Cannot overwrite the destination entry");
-	}
+	for (let attempt = 0; attempt < 2; attempt++) {
+		try {
+			await fs.rename(source, destination);
+			return;
+		} catch (error: unknown) {
+			if (!(error instanceof Error && "code" in error)) {
+				throw error;
+			}
 
-	if (sourceStats.isDirectory()) {
-		const relative = path.relative(
-			await fs.realpath(source),
-			await fs.realpath(path.dirname(destination)),
-		);
-		if (
-			relative !== ".." &&
-			!relative.startsWith(`..${path.sep}`) &&
-			!path.isAbsolute(relative)
-		) {
-			throw new Error("Cannot move an entry into itself");
-		}
-	}
+			if (error.code === "EXDEV") {
+				// Rename cannot cross filesystems, so copy before removing the source.
+				await fs.rm(destination, { recursive: true, force: true });
+				await fs.cp(source, destination, {
+					recursive: true,
+					preserveTimestamps: true,
+					verbatimSymlinks: true,
+				});
+				await fs.rm(source, { recursive: true, force: true });
+				return;
+			}
 
-	await fs.rm(destination, { recursive: true, force: true });
-	try {
-		await fs.rename(source, destination);
-	} catch (error: unknown) {
-		if (
-			!(error instanceof Error && "code" in error && error.code === "EXDEV")
-		) {
+			// The destination may already exist or have a conflicting type.
+			// These errors can have other causes, so retry only once.
+			if (
+				attempt === 0 &&
+				// An existing entry or non-empty directory blocks replacement.
+				(error.code === "EEXIST" ||
+					error.code === "ENOTEMPTY" ||
+					// A file and directory cannot replace one another via rename.
+					error.code === "EISDIR" ||
+					error.code === "ENOTDIR")
+			) {
+				await fs.rm(destination, { recursive: true, force: true });
+				continue;
+			}
 			throw error;
 		}
-		await fs.cp(source, destination, {
-			recursive: true,
-			preserveTimestamps: true,
-			verbatimSymlinks: true,
-		});
-		await fs.rm(source, { recursive: true, force: true });
 	}
 }
 
