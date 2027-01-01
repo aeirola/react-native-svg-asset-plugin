@@ -42,7 +42,7 @@
 		}
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.6.10",
+		"@biomejs/biome": "2.6.12",
 		"@tsconfig/node22": "^22.0.8",
 		"@tsconfig/strictest": "^2.0.9",
 		"@types/node": "^22.20.7",
